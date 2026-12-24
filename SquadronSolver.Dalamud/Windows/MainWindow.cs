@@ -38,6 +38,7 @@ public sealed class MainWindow : Window
 
     private string? validationError;
     private List<string> rosterWarnings = new();
+    private string? missionReadStatus;
     private readonly SolveCoordinator solveCoordinator = new();
     private SquadronSolver.SolveOutput? latestOutput;
     private bool hasSolved;
@@ -336,12 +337,41 @@ public sealed class MainWindow : Window
         }
     }
 
+    private void ReadSelectedMission()
+    {
+        var (result, imported) = plugin.MissionReader.ReadSelectedMission();
+        missionReadStatus = result switch
+        {
+            SquadronSolver.Dalamud.Native.MissionReadResult.Success =>
+                $"{imported!.Name} ({imported.MissionType}, Lv{imported.Level}) — physical/mental/tactical requirements and affinity are not auto-filled; enter them manually.",
+            SquadronSolver.Dalamud.Native.MissionReadResult.WindowNotOpen =>
+                "Open the Squadron Expedition window and select a mission first.",
+            SquadronSolver.Dalamud.Native.MissionReadResult.NoSelection =>
+                "No mission is selected.",
+            SquadronSolver.Dalamud.Native.MissionReadResult.Unresolvable =>
+                "Couldn't resolve the selected mission.",
+            _ => "Import unavailable.",
+        };
+
+        if (result == SquadronSolver.Dalamud.Native.MissionReadResult.Success)
+            mission.Level = imported!.Level;
+    }
+
     private void DrawMissionAndTrainingEditor()
     {
         Adt.AdtStyling.SectionLabel("MISSION");
 
         ImGui.SetNextItemWidth(80f * ImGuiHelpers.GlobalScale);
         ImGui.InputInt("Mission level", ref mission.Level);
+
+        if (Adt.AdtPillButton.Draw("##read_mission", "Read selected mission", Adt.AdtStyling.AccentTeal))
+            ReadSelectedMission();
+        if (missionReadStatus is { } status)
+        {
+            ImGui.SameLine();
+            using (global::Dalamud.Interface.Utility.Raii.ImRaii.PushColor(ImGuiCol.Text, Adt.AdtStyling.TextDim))
+                ImGui.TextWrapped(status);
+        }
 
         ImGui.SetNextItemWidth(80f * ImGuiHelpers.GlobalScale);
         ImGui.InputInt("Physical requirement", ref mission.PhysicalRequirement);
