@@ -26,6 +26,7 @@ public sealed class Plugin : IDalamudPlugin
     public readonly WindowSystem WindowSystem = new("SquadronSolver");
     private MainWindow MainWindow { get; init; }
     internal GcArmyRosterReader RosterReader { get; init; }
+    internal ClassJobRaceResolver ClassJobRaceResolver { get; init; }
 
     public Plugin()
     {
@@ -34,6 +35,7 @@ public sealed class Plugin : IDalamudPlugin
         Adt.AdtFonts.Initialize(PluginInterface.UiBuilder);
 
         RosterReader = new GcArmyRosterReader(ClientState, DataManager, Framework);
+        ClassJobRaceResolver = new ClassJobRaceResolver(DataManager);
 
         MainWindow = new MainWindow(this);
         WindowSystem.AddWindow(MainWindow);
