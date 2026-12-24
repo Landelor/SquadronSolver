@@ -36,6 +36,9 @@ public sealed class MainWindow : Window
     private bool includePartial;
 
     private string? validationError;
+    private readonly SolveCoordinator solveCoordinator = new();
+    private SquadronSolver.SolveOutput? latestOutput;
+    private bool hasSolved;
 
     public MainWindow(Plugin plugin) : base(
         "SquadronSolver##MainWindow",
@@ -108,11 +111,15 @@ public sealed class MainWindow : Window
 
     private void DrawBodyContent()
     {
+        PollSolve();
+
         DrawPresetButtons();
         Adt.AdtPaint.Divider();
         DrawRosterEditor();
         Adt.AdtPaint.Divider();
         DrawMissionAndTrainingEditor();
+        Adt.AdtPaint.Divider();
+        DrawSolveControls();
 
         if (validationError is { } error)
         {
@@ -120,6 +127,97 @@ public sealed class MainWindow : Window
             using (global::Dalamud.Interface.Utility.Raii.ImRaii.PushColor(ImGuiCol.Text, Adt.AdtStyling.AccentRose))
                 ImGui.TextWrapped($"Error: {error}");
         }
+    }
+
+    private void PollSolve()
+    {
+        if (!solveCoordinator.Poll(out var output, out var error))
+            return;
+
+        hasSolved = true;
+        if (error is not null)
+        {
+            latestOutput = null;
+            validationError = error.Message;
+        }
+        else
+        {
+            latestOutput = output;
+            validationError = null;
+        }
+    }
+
+    private void DrawSolveControls()
+    {
+        var running = solveCoordinator.IsRunning;
+        using (global::Dalamud.Interface.Utility.Raii.ImRaii.Disabled(running))
+        {
+            if (Adt.AdtPillButton.Draw("##solve", "Solve", Adt.AdtStyling.AccentMint, Adt.AdtPillButton.Emphasis.Filled))
+                StartSolve();
+        }
+        ImGui.SameLine();
+        using (global::Dalamud.Interface.Utility.Raii.ImRaii.Disabled(!running))
+        {
+            if (Adt.AdtPillButton.Draw("##cancel", "Cancel", Adt.AdtStyling.AccentRose))
+                solveCoordinator.Cancel();
+        }
+
+        if (running)
+        {
+            ImGui.SameLine();
+            ImGui.TextUnformatted("Solving…");
+        }
+
+        DrawResults();
+    }
+
+    private void StartSolve()
+    {
+        try
+        {
+            var input = BuildSolveInput();
+            hasSolved = false;
+            latestOutput = null;
+            validationError = null;
+            solveCoordinator.StartSolve(input);
+        }
+        catch (ArgumentException e)
+        {
+            validationError = e.Message;
+        }
+    }
+
+    private void DrawResults()
+    {
+        if (!hasSolved)
+            return;
+
+        Adt.AdtPaint.Divider();
+        Adt.AdtStyling.SectionLabel("RESULTS");
+
+        if (latestOutput is null)
+        {
+            // validationError carries the message in this case (see PollSolve).
+            return;
+        }
+
+        if (latestOutput.Plans.Count == 0)
+        {
+            using (global::Dalamud.Interface.Utility.Raii.ImRaii.PushColor(ImGuiCol.Text, Adt.AdtStyling.TextDim))
+                ImGui.TextWrapped("No matching plan found at this depth/policy — not evidence the mission is impossible.");
+            return;
+        }
+
+        var plan = latestOutput.Plans[0];
+        var fullMatch = plan.RequirementsMet == 3;
+        Adt.AdtChip.Draw(fullMatch ? "Full match (3/3)" : "Partial (2/3)", fullMatch ? Adt.AdtStyling.AccentMint : Adt.AdtStyling.AccentAmber);
+
+        ImGui.TextUnformatted($"Trainings: {string.Join(", ", plan.Trainings)}");
+        ImGui.TextUnformatted($"Projected: Physical {plan.Projected.Physical}, Mental {plan.Projected.Mental}, Tactical {plan.Projected.Tactical}");
+        ImGui.TextUnformatted($"Shortfall: Physical {plan.Shortfall.Physical}, Mental {plan.Shortfall.Mental}, Tactical {plan.Shortfall.Tactical}");
+
+        foreach (var member in plan.Team)
+            ImGui.TextUnformatted($"{member.Name ?? member.Id}: {member.Class} / {member.Race}, Lv{member.Level}{(member.ChemistryActive ? " (chemistry active)" : "")}");
     }
 
     private void DrawPresetButtons()
@@ -333,5 +431,6 @@ public sealed class MainWindow : Window
 
     public void Dispose()
     {
+        solveCoordinator.Dispose();
     }
 }
