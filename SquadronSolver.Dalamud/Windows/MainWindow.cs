@@ -4,6 +4,7 @@ using Dalamud.Interface.Utility;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -36,6 +37,7 @@ public sealed class MainWindow : Window
     private bool includePartial;
 
     private string? validationError;
+    private List<string> rosterWarnings = new();
     private readonly SolveCoordinator solveCoordinator = new();
     private SquadronSolver.SolveOutput? latestOutput;
     private bool hasSolved;
@@ -246,6 +248,15 @@ public sealed class MainWindow : Window
             _ => ("Not yet imported", Adt.AdtStyling.TextDim),
         };
         Adt.AdtChip.Draw(freshnessLabel, freshnessColor);
+        ImGui.SameLine();
+        if (Adt.AdtPillButton.Draw("##import_roster", "Import roster", Adt.AdtStyling.AccentTeal))
+            ImportRoster();
+
+        foreach (var warning in rosterWarnings)
+        {
+            using (global::Dalamud.Interface.Utility.Raii.ImRaii.PushColor(ImGuiCol.Text, Adt.AdtStyling.AccentAmber))
+                ImGui.TextWrapped(warning);
+        }
 
         for (var i = 0; i < recruits.Count; i++)
         {
@@ -257,9 +268,21 @@ public sealed class MainWindow : Window
             ImGui.SameLine();
             ImGui.SetNextItemWidth(120f * ImGuiHelpers.GlobalScale);
             ImGui.InputText("##class", ref recruit.Class, 32);
+            if (recruit.UnmappedClassRaw is { } rawClass)
+            {
+                ImGui.SameLine();
+                using (global::Dalamud.Interface.Utility.Raii.ImRaii.PushColor(ImGuiCol.Text, Adt.AdtStyling.AccentAmber))
+                    ImGui.TextUnformatted($"unmapped class ({rawClass})");
+            }
             ImGui.SameLine();
             ImGui.SetNextItemWidth(100f * ImGuiHelpers.GlobalScale);
             ImGui.InputText("##race", ref recruit.Race, 32);
+            if (recruit.UnmappedRaceRaw is { } rawRace)
+            {
+                ImGui.SameLine();
+                using (global::Dalamud.Interface.Utility.Raii.ImRaii.PushColor(ImGuiCol.Text, Adt.AdtStyling.AccentAmber))
+                    ImGui.TextUnformatted($"unmapped race ({rawRace})");
+            }
             ImGui.SameLine();
             ImGui.SetNextItemWidth(70f * ImGuiHelpers.GlobalScale);
             ImGui.InputInt("##level", ref recruit.Level);
@@ -279,11 +302,38 @@ public sealed class MainWindow : Window
                 break;
             }
 
+            if (recruit.InactiveTraitRaw is { } inactiveTrait && recruit.InactiveTraitCondRaw is { } inactiveCond && (inactiveTrait != 0 || inactiveCond != 0))
+            {
+                using (global::Dalamud.Interface.Utility.Raii.ImRaii.PushColor(ImGuiCol.Text, Adt.AdtStyling.TextDim))
+                    ImGui.TextUnformatted($"Inactive chemistry: trait {inactiveTrait} / cond {inactiveCond} (unmapped)");
+            }
+
             ImGui.PopID();
         }
 
         if (recruits.Count < 8 && Adt.AdtPillButton.Draw("##add_recruit", "Add recruit", Adt.AdtStyling.AccentTeal))
             recruits.Add(new EditableRecruit());
+    }
+
+    private void ImportRoster()
+    {
+        try
+        {
+            var result = RosterImporter.Import(plugin.RosterReader, plugin.ClassJobRaceResolver);
+            rosterWarnings = result.Warnings.ToList();
+
+            if (result.Context == Native.BarracksContext.Available && result.Recruits.Count > 0)
+            {
+                recruits.Clear();
+                recruits.AddRange(result.Recruits);
+                plugin.ImportStatusTracker.MarkImported();
+                validationError = null;
+            }
+        }
+        catch (Exception e)
+        {
+            validationError = $"Import failed: {e.Message}";
+        }
     }
 
     private void DrawMissionAndTrainingEditor()
