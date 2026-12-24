@@ -1,0 +1,46 @@
+{
+  "mission": {
+    "level": 50,
+    "requirements": {
+      "physical": 400,
+      "mental": 290,
+      "tactical": 350
+    },
+    "affinity": []
+  },
+  "recruits": [
+    {
+      "id": "1",
+      "class": "marauder",
+      "race": "hyur",
+      "level": 60
+    },
+    {
+      "id": "2",
+      "class": "gladiator",
+      "race": "elezen",
+      "level": 60
+    },
+    {
+      "id": "3",
+      "class": "archer",
+      "race": "lalafell",
+      "level": 60
+    },
+    {
+      "id": "4",
+      "class": "conjurer",
+      "race": "roegadyn",
+      "level": 60
+    }
+  ],
+  "trainingBonuses": {
+    "physical": 40,
+    "mental": 80,
+    "tactical": 80
+  },
+  "trainingCap": 200,
+  "maxTrainings": 3,
+  "policy": "boundedGrowth",
+  "includePartial": false
+}

@@ -1,0 +1,51 @@
+{
+  "mission": {
+    "level": 50,
+    "requirements": {
+      "physical": 325,
+      "mental": 230,
+      "tactical": 285
+    }
+  },
+  "recruits": [
+    {
+      "id": "1",
+      "class": "marauder",
+      "race": "hyur",
+      "level": 49,
+      "xp": 23000,
+      "chemistry": {
+        "trigger": "above_50",
+        "effect": "phy",
+        "bonusPercent": 10
+      }
+    },
+    {
+      "id": "2",
+      "class": "gladiator",
+      "race": "elezen",
+      "level": 60
+    },
+    {
+      "id": "3",
+      "class": "archer",
+      "race": "lalafell",
+      "level": 60
+    },
+    {
+      "id": "4",
+      "class": "conjurer",
+      "race": "roegadyn",
+      "level": 60
+    }
+  ],
+  "trainingBonuses": {
+    "physical": 0,
+    "mental": 0,
+    "tactical": 0
+  },
+  "trainingCap": 0,
+  "maxTrainings": 1,
+  "policy": "boundedGrowth",
+  "includePartial": false
+}

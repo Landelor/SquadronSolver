@@ -5,6 +5,8 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SquadronSolver.Core", "SquadronSolver.Core\SquadronSolver.Core.csproj", "{4060301B-234B-4731-81D0-ACA8C2A42B87}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SquadronSolver.Cli", "SquadronSolver.Cli\SquadronSolver.Cli.csproj", "{80296A47-C9D2-4ACB-A5F6-2D58C2EB4BCA}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -27,6 +29,18 @@ Global
 		{4060301B-234B-4731-81D0-ACA8C2A42B87}.Release|x64.Build.0 = Release|Any CPU
 		{4060301B-234B-4731-81D0-ACA8C2A42B87}.Release|x86.ActiveCfg = Release|Any CPU
 		{4060301B-234B-4731-81D0-ACA8C2A42B87}.Release|x86.Build.0 = Release|Any CPU
+		{80296A47-C9D2-4ACB-A5F6-2D58C2EB4BCA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{80296A47-C9D2-4ACB-A5F6-2D58C2EB4BCA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{80296A47-C9D2-4ACB-A5F6-2D58C2EB4BCA}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{80296A47-C9D2-4ACB-A5F6-2D58C2EB4BCA}.Debug|x64.Build.0 = Debug|Any CPU
+		{80296A47-C9D2-4ACB-A5F6-2D58C2EB4BCA}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{80296A47-C9D2-4ACB-A5F6-2D58C2EB4BCA}.Debug|x86.Build.0 = Debug|Any CPU
+		{80296A47-C9D2-4ACB-A5F6-2D58C2EB4BCA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{80296A47-C9D2-4ACB-A5F6-2D58C2EB4BCA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{80296A47-C9D2-4ACB-A5F6-2D58C2EB4BCA}.Release|x64.ActiveCfg = Release|Any CPU
+		{80296A47-C9D2-4ACB-A5F6-2D58C2EB4BCA}.Release|x64.Build.0 = Release|Any CPU
+		{80296A47-C9D2-4ACB-A5F6-2D58C2EB4BCA}.Release|x86.ActiveCfg = Release|Any CPU
+		{80296A47-C9D2-4ACB-A5F6-2D58C2EB4BCA}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
