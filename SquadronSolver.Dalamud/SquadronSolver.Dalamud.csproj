@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+  <PropertyGroup>
+    <Version>0.0.0.1</Version>
+    <!-- Manifest fields (see https://github.com/goatcorp/DalamudPackager) -->
+    <Author>Landelor</Author>
+    <Name>SquadronSolver</Name>
+    <Punchline>Grand Company Squadron mission solver.</Punchline>
+    <Description>Recommends a squadron team and training plan for a selected Grand
+Company mission, using a validated solver engine. Advisory and read-only only.</Description>
+    <RepoUrl>https://github.com/Landelor/SquadronSolver</RepoUrl>
+    <Tags>squadron;grand company;solver</Tags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SquadronSolver.Core\SquadronSolver.Core.csproj" />
+  </ItemGroup>
+</Project>
