@@ -1,3 +1,4 @@
+using System;
 using Dalamud.Game.Command;
 using Dalamud.IoC;
 using Dalamud.Plugin;
@@ -32,7 +33,7 @@ public sealed class Plugin : IDalamudPlugin
 
         Adt.AdtFonts.Initialize(PluginInterface.UiBuilder);
 
-        RosterReader = new GcArmyRosterReader(ClientState, DataManager);
+        RosterReader = new GcArmyRosterReader(ClientState, DataManager, Framework);
 
         MainWindow = new MainWindow(this);
         WindowSystem.AddWindow(MainWindow);
