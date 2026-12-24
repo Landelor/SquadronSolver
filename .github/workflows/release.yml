@@ -14,6 +14,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Verify tag matches project version
+        shell: pwsh
+        run: |
+          $csprojVersion = (Select-String -Path SquadronSolver.Dalamud/SquadronSolver.Dalamud.csproj -Pattern '<Version>([^<]+)</Version>').Matches[0].Groups[1].Value
+          if ($csprojVersion -ne "${{ github.ref_name }}") {
+            Write-Host "::error::Tag ${{ github.ref_name }} does not match SquadronSolver.Dalamud.csproj <Version>$csprojVersion</Version>"
+            exit 1
+          }
+
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
