@@ -65,6 +65,14 @@ public sealed class SolveCoordinator : IDisposable
             cts?.Cancel();
             cts?.Dispose();
             cts = null;
+
+            // Advance past whatever generation was in flight so a cancelled run's result
+            // (whether it throws OperationCanceledException or narrowly completes first)
+            // can never be mistaken for current, and reset IsRunning since a genuinely
+            // cancelled run is never going to call Publish.
+            generation++;
+            pending = null;
+            IsRunning = false;
         }
     }
 

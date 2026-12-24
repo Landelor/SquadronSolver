@@ -15,4 +15,15 @@ Company mission, using a validated solver engine. Advisory and read-only only.</
   <ItemGroup>
     <ProjectReference Include="..\SquadronSolver.Core\SquadronSolver.Core.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <!-- Copy the example fixtures into the output directory so MainWindow.LoadPreset's
+         primary path (<assemblyDir>/examples/<file>) resolves correctly in every build
+         layout, including a packaged release zip, with no dependency on the sibling
+         SquadronSolver.Cli project's directory existing alongside the output. -->
+    <None Include="..\SquadronSolver.Cli\examples\*.json">
+      <Link>examples\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
 </Project>

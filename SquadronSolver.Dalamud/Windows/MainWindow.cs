@@ -358,7 +358,7 @@ public sealed class MainWindow : Window
             {
                 // Fall back to the Cli project's examples directory for dev-plugin builds
                 // that don't copy the fixtures into the Dalamud output directory.
-                path = Path.Combine(Path.GetDirectoryName(typeof(MainWindow).Assembly.Location) ?? ".", "..", "..", "SquadronSolver.Cli", "examples", fileName);
+                path = Path.Combine(Path.GetDirectoryName(typeof(MainWindow).Assembly.Location) ?? ".", "..", "..", "..", "SquadronSolver.Cli", "examples", fileName);
             }
 
             using var stream = File.OpenRead(path);
