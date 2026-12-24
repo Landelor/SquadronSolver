@@ -4,6 +4,7 @@ using Dalamud.Plugin;
 using Dalamud.Interface.Windowing;
 using Dalamud.Plugin.Services;
 using SquadronSolver.Dalamud.Windows;
+using Adt = SquadronSolver.Dalamud.Windows.Adt;
 
 namespace SquadronSolver.Dalamud;
 
@@ -23,6 +24,8 @@ public sealed class Plugin : IDalamudPlugin
     public Plugin()
     {
         Configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
+
+        Adt.AdtFonts.Initialize(PluginInterface.UiBuilder);
 
         MainWindow = new MainWindow(this);
         WindowSystem.AddWindow(MainWindow);
@@ -45,6 +48,8 @@ public sealed class Plugin : IDalamudPlugin
         MainWindow.Dispose();
 
         CommandManager.RemoveHandler(CommandName);
+
+        Adt.AdtFonts.Dispose();
     }
 
     private void OnCommand(string command, string args) => MainWindow.Toggle();
