@@ -31,6 +31,10 @@ public sealed class EditableRecruit
     public byte? InactiveTraitRaw;
     /// <summary>Raw InactiveTraitCond row ID from a live import (not mapped to Chemistry).</summary>
     public byte? InactiveTraitCondRaw;
+    /// <summary>Raw ActiveTrait row ID from a live import (not yet mapped into a Chemistry record — for a future phase).</summary>
+    public byte? ActiveTraitRaw;
+    /// <summary>Raw ActiveTraitCond row ID from a live import (not yet mapped into a Chemistry record — for a future phase).</summary>
+    public byte? ActiveTraitCondRaw;
 
     public SquadronSolver.Recruit ToRecruit() => new(
         Id,

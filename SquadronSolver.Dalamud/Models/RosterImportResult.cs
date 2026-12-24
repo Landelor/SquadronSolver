@@ -45,6 +45,8 @@ public static class RosterImporter
             UnmappedRaceRaw = race is null ? member.RawRace : null,
             InactiveTraitRaw = member.InactiveTrait,
             InactiveTraitCondRaw = member.InactiveTraitCond,
+            ActiveTraitRaw = member.ActiveTrait,
+            ActiveTraitCondRaw = member.ActiveTraitCond,
         };
     }
 
@@ -61,6 +63,14 @@ public static class RosterImporter
 
         var recruits = members.Select(m => Map(m, resolver)).ToList();
 
+        if (recruits.Count == 0)
+        {
+            // More specific than the generic <4-eligible warning below —
+            // avoid showing both for the same root cause.
+            warnings.Add("No squadron data loaded yet — open the Squadron menu once, then try Import again.");
+            return new RosterImportResult(context, recruits, warnings);
+        }
+
         foreach (var r in recruits)
         {
             if (r.UnmappedClassRaw is not null || r.UnmappedRaceRaw is not null)
@@ -71,9 +81,6 @@ public static class RosterImporter
 
         if (recruits.Count(r => r.Used) < 4)
             warnings.Add($"Only {recruits.Count(r => r.Used)} recruit(s) available (not on a mission or in training) — at least 4 are needed to solve.");
-
-        if (recruits.Count == 0)
-            warnings.Add("No squadron data loaded yet — open the Squadron menu once, then try Import again.");
 
         return new RosterImportResult(context, recruits, warnings);
     }
