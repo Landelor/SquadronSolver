@@ -210,11 +210,17 @@ public sealed class MainWindow : Window
 
         var plan = latestOutput.Plans[0];
         var fullMatch = plan.RequirementsMet == 3;
-        Adt.AdtChip.Draw(fullMatch ? "Full match (3/3)" : "Partial (2/3)", fullMatch ? Adt.AdtStyling.AccentMint : Adt.AdtStyling.AccentAmber);
+        Adt.AdtChip.Draw(fullMatch ? "Full match (3/3)" : "Partial (2/3) — shortfall shown", fullMatch ? Adt.AdtStyling.AccentMint : Adt.AdtStyling.AccentAmber);
 
-        ImGui.TextUnformatted($"Trainings: {string.Join(", ", plan.Trainings)}");
-        ImGui.TextUnformatted($"Projected: Physical {plan.Projected.Physical}, Mental {plan.Projected.Mental}, Tactical {plan.Projected.Tactical}");
-        ImGui.TextUnformatted($"Shortfall: Physical {plan.Shortfall.Physical}, Mental {plan.Shortfall.Mental}, Tactical {plan.Shortfall.Tactical}");
+        ImGui.TextUnformatted($"Trainings: {(plan.Trainings.Length > 0 ? string.Join(", ", plan.Trainings) : "(none needed)")}");
+
+        var tileWidth = (ImGui.GetContentRegionAvail().X - ImGui.GetStyle().ItemSpacing.X * 2f) / 3f;
+        var requirements = mission.ToMission().Requirements;
+        Adt.AdtStatTile.Draw("PHYSICAL", $"{plan.Projected.Physical}", $"req {requirements.Physical} / short {plan.Shortfall.Physical}", Adt.AdtStyling.AccentTeal, tileWidth);
+        ImGui.SameLine();
+        Adt.AdtStatTile.Draw("MENTAL", $"{plan.Projected.Mental}", $"req {requirements.Mental} / short {plan.Shortfall.Mental}", Adt.AdtStyling.AccentViolet, tileWidth);
+        ImGui.SameLine();
+        Adt.AdtStatTile.Draw("TACTICAL", $"{plan.Projected.Tactical}", $"req {requirements.Tactical} / short {plan.Shortfall.Tactical}", Adt.AdtStyling.AccentAmber, tileWidth);
 
         foreach (var member in plan.Team)
             ImGui.TextUnformatted($"{member.Name ?? member.Id}: {member.Class} / {member.Race}, Lv{member.Level}{(member.ChemistryActive ? " (chemistry active)" : "")}");
