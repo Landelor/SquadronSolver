@@ -308,6 +308,7 @@ public sealed class MainWindow : Window
         ImGui.InputInt("Training cap", ref trainingCap);
         ImGui.SetNextItemWidth(80f * ImGuiHelpers.GlobalScale);
         ImGui.InputInt("Max trainings (0-3)", ref maxTrainings);
+        maxTrainings = Math.Clamp(maxTrainings, 0, 3);
         var includePartialLocal = includePartial;
         if (Adt.AdtToggle.Draw("##include_partial", ref includePartialLocal, Adt.AdtStyling.AccentMint, "Allow a two-stat fallback"))
             includePartial = includePartialLocal;
