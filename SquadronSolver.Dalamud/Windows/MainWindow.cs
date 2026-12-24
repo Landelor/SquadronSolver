@@ -1,7 +1,13 @@
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Windowing;
 using Dalamud.Interface.Utility;
+using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Numerics;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using SquadronSolver.Dalamud.Models;
 using Adt = SquadronSolver.Dalamud.Windows.Adt;
 
 namespace SquadronSolver.Dalamud.Windows;
@@ -14,6 +20,23 @@ public sealed class MainWindow : Window
     private static readonly Vector2 MinSize = new(600, 400);
     private static readonly Vector2 MaxSize = new(float.MaxValue, float.MaxValue);
 
+    private static readonly JsonSerializerOptions JsonOptions = CreateJsonOptions();
+
+    private readonly List<EditableRecruit> recruits = new()
+    {
+        new EditableRecruit(), new EditableRecruit(), new EditableRecruit(), new EditableRecruit(),
+    };
+    private readonly EditableMission mission = new();
+    private int bonusPhysical;
+    private int bonusMental;
+    private int bonusTactical;
+    private int trainingCap = 200;
+    private int maxTrainings = 3;
+    private SquadronSolver.TrainingPolicy policy = SquadronSolver.TrainingPolicy.BoundedGrowth;
+    private bool includePartial;
+
+    private string? validationError;
+
     public MainWindow(Plugin plugin) : base(
         "SquadronSolver##MainWindow",
         ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse)
@@ -24,6 +47,13 @@ public sealed class MainWindow : Window
             MinimumSize = MinSize,
             MaximumSize = MaxSize,
         };
+    }
+
+    private static JsonSerializerOptions CreateJsonOptions()
+    {
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        options.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
+        return options;
     }
 
     public override void PreDraw()
@@ -78,7 +108,183 @@ public sealed class MainWindow : Window
 
     private void DrawBodyContent()
     {
-        ImGui.TextUnformatted("SquadronSolver");
+        DrawPresetButtons();
+        Adt.AdtPaint.Divider();
+        DrawRosterEditor();
+        Adt.AdtPaint.Divider();
+        DrawMissionAndTrainingEditor();
+
+        if (validationError is { } error)
+        {
+            Adt.AdtPaint.Divider();
+            using (global::Dalamud.Interface.Utility.Raii.ImRaii.PushColor(ImGuiCol.Text, Adt.AdtStyling.AccentRose))
+                ImGui.TextWrapped($"Error: {error}");
+        }
+    }
+
+    private void DrawPresetButtons()
+    {
+        if (Adt.AdtPillButton.Draw("##preset_one_drill", "Load one-drill example", Adt.AdtStyling.AccentTeal))
+            LoadPreset("one-drill.json");
+        ImGui.SameLine();
+        if (Adt.AdtPillButton.Draw("##preset_level_up", "Load level-up example", Adt.AdtStyling.AccentTeal))
+            LoadPreset("level-up.json");
+    }
+
+    private void DrawRosterEditor()
+    {
+        Adt.AdtStyling.SectionLabel("ROSTER");
+
+        for (var i = 0; i < recruits.Count; i++)
+        {
+            ImGui.PushID(i);
+            var recruit = recruits[i];
+
+            ImGui.SetNextItemWidth(60f * ImGuiHelpers.GlobalScale);
+            ImGui.InputText("##id", ref recruit.Id, 32);
+            ImGui.SameLine();
+            ImGui.SetNextItemWidth(120f * ImGuiHelpers.GlobalScale);
+            ImGui.InputText("##class", ref recruit.Class, 32);
+            ImGui.SameLine();
+            ImGui.SetNextItemWidth(100f * ImGuiHelpers.GlobalScale);
+            ImGui.InputText("##race", ref recruit.Race, 32);
+            ImGui.SameLine();
+            ImGui.SetNextItemWidth(70f * ImGuiHelpers.GlobalScale);
+            ImGui.InputInt("##level", ref recruit.Level);
+            ImGui.SameLine();
+            ImGui.SetNextItemWidth(80f * ImGuiHelpers.GlobalScale);
+            ImGui.InputInt("##xp", ref recruit.Xp);
+            ImGui.SameLine();
+            var used = recruit.Used;
+            if (Adt.AdtToggle.Draw("##used", ref used, Adt.AdtStyling.AccentMint, "Used in this solve"))
+                recruit.Used = used;
+
+            ImGui.SameLine();
+            if (recruits.Count > 4 && Adt.AdtPillButton.Draw("##remove", "Remove", Adt.AdtStyling.AccentRose))
+            {
+                recruits.RemoveAt(i);
+                ImGui.PopID();
+                break;
+            }
+
+            ImGui.PopID();
+        }
+
+        if (recruits.Count < 8 && Adt.AdtPillButton.Draw("##add_recruit", "Add recruit", Adt.AdtStyling.AccentTeal))
+            recruits.Add(new EditableRecruit());
+    }
+
+    private void DrawMissionAndTrainingEditor()
+    {
+        Adt.AdtStyling.SectionLabel("MISSION");
+
+        ImGui.SetNextItemWidth(80f * ImGuiHelpers.GlobalScale);
+        ImGui.InputInt("Mission level", ref mission.Level);
+
+        ImGui.SetNextItemWidth(80f * ImGuiHelpers.GlobalScale);
+        ImGui.InputInt("Physical requirement", ref mission.PhysicalRequirement);
+        ImGui.SetNextItemWidth(80f * ImGuiHelpers.GlobalScale);
+        ImGui.InputInt("Mental requirement", ref mission.MentalRequirement);
+        ImGui.SetNextItemWidth(80f * ImGuiHelpers.GlobalScale);
+        ImGui.InputInt("Tactical requirement", ref mission.TacticalRequirement);
+
+        ImGui.SetNextItemWidth(260f * ImGuiHelpers.GlobalScale);
+        ImGui.InputText("Affinity (comma-separated)", ref mission.AffinityText, 128);
+
+        Adt.AdtPaint.Divider();
+        Adt.AdtStyling.SectionLabel("CURRENT TRAINING BONUSES");
+
+        ImGui.SetNextItemWidth(80f * ImGuiHelpers.GlobalScale);
+        ImGui.InputInt("Physical bonus", ref bonusPhysical);
+        ImGui.SetNextItemWidth(80f * ImGuiHelpers.GlobalScale);
+        ImGui.InputInt("Mental bonus", ref bonusMental);
+        ImGui.SetNextItemWidth(80f * ImGuiHelpers.GlobalScale);
+        ImGui.InputInt("Tactical bonus", ref bonusTactical);
+        ImGui.SetNextItemWidth(80f * ImGuiHelpers.GlobalScale);
+        ImGui.InputInt("Training cap", ref trainingCap);
+        ImGui.SetNextItemWidth(80f * ImGuiHelpers.GlobalScale);
+        ImGui.InputInt("Max trainings (0-3)", ref maxTrainings);
+        var includePartialLocal = includePartial;
+        if (Adt.AdtToggle.Draw("##include_partial", ref includePartialLocal, Adt.AdtStyling.AccentMint, "Allow a two-stat fallback"))
+            includePartial = includePartialLocal;
+        ImGui.SameLine();
+        ImGui.TextUnformatted("Include partial (2/3) fallback");
+
+        Adt.AdtPaint.Divider();
+        Adt.AdtStyling.SectionLabel("TRAINING POLICY");
+
+        if (Adt.AdtPillButton.Draw("##policy_bounded", "Bounded growth", Adt.AdtStyling.AccentTeal,
+                policy == SquadronSolver.TrainingPolicy.BoundedGrowth ? Adt.AdtPillButton.Emphasis.Filled : Adt.AdtPillButton.Emphasis.Ghost))
+            policy = SquadronSolver.TrainingPolicy.BoundedGrowth;
+        ImGui.SameLine();
+        if (Adt.AdtPillButton.Draw("##policy_website", "Website worker", Adt.AdtStyling.AccentTeal,
+                policy == SquadronSolver.TrainingPolicy.WebsiteWorker ? Adt.AdtPillButton.Emphasis.Filled : Adt.AdtPillButton.Emphasis.Ghost))
+            policy = SquadronSolver.TrainingPolicy.WebsiteWorker;
+        ImGui.SameLine();
+        using (global::Dalamud.Interface.Utility.Raii.ImRaii.PushColor(ImGuiCol.Text, Adt.AdtStyling.TextDim))
+            ImGui.TextUnformatted("Provisional — not confirmed against the live game");
+    }
+
+    /// <summary>Builds a <see cref="SquadronSolver.SolveInput"/> from the current form state.
+    /// Throws <see cref="ArgumentException"/> on invalid input (caught by the caller).</summary>
+    public SquadronSolver.SolveInput BuildSolveInput()
+    {
+        var recruitArray = new SquadronSolver.Recruit[recruits.Count];
+        for (var i = 0; i < recruits.Count; i++)
+            recruitArray[i] = recruits[i].ToRecruit();
+
+        return new SquadronSolver.SolveInput(
+            mission.ToMission(),
+            recruitArray,
+            new SquadronSolver.Stats(bonusPhysical, bonusMental, bonusTactical),
+            trainingCap,
+            maxTrainings,
+            policy,
+            includePartial);
+    }
+
+    public void SetValidationError(string? message) => validationError = message;
+
+    private void LoadPreset(string fileName)
+    {
+        try
+        {
+            var path = Path.Combine(Path.GetDirectoryName(typeof(MainWindow).Assembly.Location) ?? ".", "examples", fileName);
+            if (!File.Exists(path))
+            {
+                // Fall back to the Cli project's examples directory for dev-plugin builds
+                // that don't copy the fixtures into the Dalamud output directory.
+                path = Path.Combine(Path.GetDirectoryName(typeof(MainWindow).Assembly.Location) ?? ".", "..", "..", "SquadronSolver.Cli", "examples", fileName);
+            }
+
+            using var stream = File.OpenRead(path);
+            var input = JsonSerializer.Deserialize<SquadronSolver.SolveInput>(stream, JsonOptions)
+                ?? throw new InvalidOperationException("Empty preset file.");
+
+            recruits.Clear();
+            foreach (var recruit in input.Recruits)
+                recruits.Add(EditableRecruit.FromRecruit(recruit));
+
+            var loadedMission = EditableMission.FromMission(input.Mission);
+            mission.Level = loadedMission.Level;
+            mission.PhysicalRequirement = loadedMission.PhysicalRequirement;
+            mission.MentalRequirement = loadedMission.MentalRequirement;
+            mission.TacticalRequirement = loadedMission.TacticalRequirement;
+            mission.AffinityText = loadedMission.AffinityText;
+
+            bonusPhysical = input.TrainingBonuses.Physical;
+            bonusMental = input.TrainingBonuses.Mental;
+            bonusTactical = input.TrainingBonuses.Tactical;
+            trainingCap = input.TrainingCap;
+            maxTrainings = input.MaxTrainings;
+            policy = input.Policy;
+            includePartial = input.IncludePartial;
+            validationError = null;
+        }
+        catch (Exception e)
+        {
+            validationError = $"Could not load preset '{fileName}': {e.Message}";
+        }
     }
 
     private void DrawResizeGrip()
