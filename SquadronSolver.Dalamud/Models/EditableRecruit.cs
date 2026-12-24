@@ -21,6 +21,21 @@ public sealed class EditableRecruit
     public bool ChemistryAppliesToAll;
     public int ChemistryPriority;
 
+    /// <summary>True when this row came from a live barracks import.</summary>
+    public bool IsLiveImport;
+    /// <summary>Raw ClassJob byte when the live import couldn't resolve a class name.</summary>
+    public byte? UnmappedClassRaw;
+    /// <summary>Raw Race byte when the live import couldn't resolve a race name.</summary>
+    public byte? UnmappedRaceRaw;
+    /// <summary>Raw InactiveTrait row ID from a live import (not mapped to Chemistry).</summary>
+    public byte? InactiveTraitRaw;
+    /// <summary>Raw InactiveTraitCond row ID from a live import (not mapped to Chemistry).</summary>
+    public byte? InactiveTraitCondRaw;
+    /// <summary>Raw ActiveTrait row ID from a live import (not yet mapped into a Chemistry record — for a future phase).</summary>
+    public byte? ActiveTraitRaw;
+    /// <summary>Raw ActiveTraitCond row ID from a live import (not yet mapped into a Chemistry record — for a future phase).</summary>
+    public byte? ActiveTraitCondRaw;
+
     public SquadronSolver.Recruit ToRecruit() => new(
         Id,
         Class,
