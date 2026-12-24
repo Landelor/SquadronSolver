@@ -50,7 +50,7 @@ public sealed unsafe class MissionReader
         AssertFrameworkThread();
 
         var agent = AgentGcArmyExpedition.Instance();
-        if (agent is null || agent->ExpeditionData is null)
+        if (agent is null || !agent->AgentInterface.IsAgentActive() || agent->ExpeditionData is null)
             return (MissionReadResult.WindowNotOpen, null);
 
         var data = agent->ExpeditionData;
