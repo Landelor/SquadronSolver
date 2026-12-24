@@ -29,6 +29,7 @@ public sealed class Plugin : IDalamudPlugin
     private MainWindow MainWindow { get; init; }
     internal GcArmyRosterReader RosterReader { get; init; }
     internal ClassJobRaceResolver ClassJobRaceResolver { get; init; }
+    internal ImportStatusTracker ImportStatusTracker { get; init; }
 
     public Plugin()
     {
@@ -38,6 +39,7 @@ public sealed class Plugin : IDalamudPlugin
 
         RosterReader = new GcArmyRosterReader(ClientState, DataManager, Framework);
         ClassJobRaceResolver = new ClassJobRaceResolver(DataManager);
+        ImportStatusTracker = new ImportStatusTracker(ClientState);
 
         MainWindow = new MainWindow(this);
         WindowSystem.AddWindow(MainWindow);
@@ -58,6 +60,7 @@ public sealed class Plugin : IDalamudPlugin
 
         WindowSystem.RemoveAllWindows();
         MainWindow.Dispose();
+        ImportStatusTracker.Dispose();
 
         CommandManager.RemoveHandler(CommandName);
 

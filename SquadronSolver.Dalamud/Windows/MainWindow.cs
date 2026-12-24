@@ -239,6 +239,14 @@ public sealed class MainWindow : Window
     {
         Adt.AdtStyling.SectionLabel("ROSTER");
 
+        var (freshnessLabel, freshnessColor) = plugin.ImportStatusTracker.Freshness switch
+        {
+            ImportFreshness.Live => ("Live — imported from barracks", Adt.AdtStyling.AccentMint),
+            ImportFreshness.Stale => ("Stale — left the barracks/logged out since import", Adt.AdtStyling.AccentAmber),
+            _ => ("Not yet imported", Adt.AdtStyling.TextDim),
+        };
+        Adt.AdtChip.Draw(freshnessLabel, freshnessColor);
+
         for (var i = 0; i < recruits.Count; i++)
         {
             ImGui.PushID(i);
