@@ -124,6 +124,8 @@ public sealed class MainWindow : Window
         if (rosterTab)
         {
             DrawRosterEditor();
+            Adt.AdtPaint.Divider();
+            DrawSquadronAttributes();
         }
         else
         {
@@ -379,11 +381,21 @@ public sealed class MainWindow : Window
             bonusPhysical = training.Physical;
             bonusMental = training.Mental;
             bonusTactical = training.Tactical;
-            if (training.Cap is { } cap)
+            // A cap below the current total can't be right, so keep the typed value.
+            var total = training.Physical + training.Mental + training.Tactical;
+            if (training.Cap is { } cap && cap >= total)
+            {
                 trainingCap = cap;
-            bonusStatus = training.Cap is null
-                ? "Bonuses imported. Couldn't determine the training cap; check it manually."
-                : "Bonuses and training cap imported from the barracks.";
+                bonusStatus = $"Attributes and training cap imported (rank value {training.Progress}, cap {cap}).";
+            }
+            else
+            {
+                bonusStatus = $"Attributes imported. Training cap not determined (rank value {training.Progress}); check it manually.";
+            }
+
+            Plugin.Log.Information(
+                "Squadron import: progress={Progress} cap={Cap} attributes={Physical}/{Mental}/{Tactical}",
+                training.Progress, training.Cap?.ToString() ?? "none", training.Physical, training.Mental, training.Tactical);
         }
         catch (Exception e)
         {
@@ -472,25 +484,8 @@ public sealed class MainWindow : Window
         DrawAffinityPicker();
 
         Adt.AdtPaint.Divider();
-        Adt.AdtStyling.SectionLabel("CURRENT TRAINING BONUSES");
+        Adt.AdtStyling.SectionLabel("SOLVE OPTIONS");
 
-        if (Adt.AdtPillButton.Draw("##import_bonuses", "Import from game", Adt.AdtStyling.AccentTeal))
-            ImportTrainingBonuses();
-        if (bonusStatus is { } trainingStatus)
-        {
-            ImGui.SameLine();
-            using (global::Dalamud.Interface.Utility.Raii.ImRaii.PushColor(ImGuiCol.Text, Adt.AdtStyling.TextDim))
-                ImGui.TextWrapped(trainingStatus);
-        }
-
-        ImGui.SetNextItemWidth(80f * ImGuiHelpers.GlobalScale);
-        ImGui.InputInt("Physical bonus", ref bonusPhysical);
-        ImGui.SetNextItemWidth(80f * ImGuiHelpers.GlobalScale);
-        ImGui.InputInt("Mental bonus", ref bonusMental);
-        ImGui.SetNextItemWidth(80f * ImGuiHelpers.GlobalScale);
-        ImGui.InputInt("Tactical bonus", ref bonusTactical);
-        ImGui.SetNextItemWidth(80f * ImGuiHelpers.GlobalScale);
-        ImGui.InputInt("Training cap", ref trainingCap);
         ImGui.SetNextItemWidth(80f * ImGuiHelpers.GlobalScale);
         ImGui.InputInt("Max trainings (0-3)", ref maxTrainings);
         maxTrainings = Math.Clamp(maxTrainings, 0, 3);
@@ -513,6 +508,29 @@ public sealed class MainWindow : Window
         ImGui.SameLine();
         using (global::Dalamud.Interface.Utility.Raii.ImRaii.PushColor(ImGuiCol.Text, Adt.AdtStyling.TextDim))
             ImGui.TextUnformatted("Provisional — not confirmed against the live game");
+    }
+
+    private void DrawSquadronAttributes()
+    {
+        Adt.AdtStyling.SectionLabel("SQUADRON ATTRIBUTES");
+
+        if (Adt.AdtPillButton.Draw("##import_bonuses", "Import from game", Adt.AdtStyling.AccentTeal))
+            ImportTrainingBonuses();
+        if (bonusStatus is { } trainingStatus)
+        {
+            ImGui.SameLine();
+            using (global::Dalamud.Interface.Utility.Raii.ImRaii.PushColor(ImGuiCol.Text, Adt.AdtStyling.TextDim))
+                ImGui.TextWrapped(trainingStatus);
+        }
+
+        ImGui.SetNextItemWidth(80f * ImGuiHelpers.GlobalScale);
+        ImGui.InputInt("Physical bonus", ref bonusPhysical);
+        ImGui.SetNextItemWidth(80f * ImGuiHelpers.GlobalScale);
+        ImGui.InputInt("Mental bonus", ref bonusMental);
+        ImGui.SetNextItemWidth(80f * ImGuiHelpers.GlobalScale);
+        ImGui.InputInt("Tactical bonus", ref bonusTactical);
+        ImGui.SetNextItemWidth(80f * ImGuiHelpers.GlobalScale);
+        ImGui.InputInt("Training cap", ref trainingCap);
     }
 
     /// <summary>Builds a <see cref="SquadronSolver.SolveInput"/> from the current form state.

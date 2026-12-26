@@ -128,6 +128,7 @@ public sealed unsafe class GcArmyRosterReader : IBarracksRosterReader
             data->BonusPhysical,
             data->BonusMental,
             data->BonusTactical,
-            cap is > 0 ? cap.Value : null));
+            cap is > 0 ? cap.Value : null,
+            data->Progress));
     }
 }
