@@ -318,12 +318,16 @@ public sealed class MainWindow : Window
             if (Adt.AdtToggle.Draw("##used", ref used, Adt.AdtStyling.AccentMint, "Used in this solve"))
                 recruit.Used = used;
 
-            ImGui.SameLine();
-            if (recruits.Count > 4 && Adt.AdtPillButton.Draw("##remove", "Remove", Adt.AdtStyling.AccentRose))
+            // SameLine only when the button is drawn, or the next row gets pulled onto this one.
+            if (recruits.Count > 4)
             {
-                recruits.RemoveAt(i);
-                ImGui.PopID();
-                break;
+                ImGui.SameLine();
+                if (Adt.AdtPillButton.Draw("##remove", "Remove", Adt.AdtStyling.AccentRose))
+                {
+                    recruits.RemoveAt(i);
+                    ImGui.PopID();
+                    break;
+                }
             }
 
             if (recruit.InactiveTraitRaw is { } inactiveTrait && recruit.InactiveTraitCondRaw is { } inactiveCond && (inactiveTrait != 0 || inactiveCond != 0))
