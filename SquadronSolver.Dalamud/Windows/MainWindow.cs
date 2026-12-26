@@ -1,4 +1,5 @@
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface;
 using Dalamud.Interface.Windowing;
 using Dalamud.Interface.Utility;
 using System;
@@ -51,6 +52,9 @@ public sealed class MainWindow : Window
         ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse)
     {
         this.plugin = plugin;
+        var config = plugin.Configuration;
+        if (config.WindowLocked && config.WindowLockedWidth > 0 && config.WindowLockedHeight > 0)
+            manualSize = new Vector2(config.WindowLockedWidth, config.WindowLockedHeight);
         SizeConstraints = new WindowSizeConstraints
         {
             MinimumSize = MinSize,
@@ -69,6 +73,10 @@ public sealed class MainWindow : Window
     {
         base.PreDraw();
         Flags |= ImGuiWindowFlags.NoResize;
+        // Recomputed each frame: without a title bar the body drags the window unless NoMove is set.
+        Flags = plugin.Configuration.WindowLocked
+            ? Flags | ImGuiWindowFlags.NoMove
+            : Flags & ~ImGuiWindowFlags.NoMove;
         if (manualSize is { } wanted)
         {
             Size = wanted;
@@ -98,7 +106,8 @@ public sealed class MainWindow : Window
             if (body) DrawBodyContent();
         }
 
-        DrawResizeGrip();
+        if (!plugin.Configuration.WindowLocked)
+            DrawResizeGrip();
     }
 
     private void DrawHeaderBar()
@@ -112,7 +121,38 @@ public sealed class MainWindow : Window
         Adt.AdtPaint.Fill(dl, origin, end, Adt.AdtStyling.Surface1, Adt.AdtStyling.WindowRounding * scale, ImDrawFlags.RoundCornersTop);
         using (Adt.AdtFonts.PushHeadline())
             Adt.AdtTextDraw.At("SquadronSolver", origin + new Vector2(16f * scale, 10f * scale), Adt.AdtStyling.TextStrong);
+        DrawHeaderButtons(origin, avail.X, height, scale);
+        ImGui.SetCursorScreenPos(origin);
         ImGui.Dummy(new Vector2(avail.X, height));
+    }
+
+    private void DrawHeaderButtons(Vector2 origin, float width, float height, float scale)
+    {
+        var size = 22f * scale;
+        var y = origin.Y + (height - size) * 0.5f;
+        var closeX = origin.X + width - 10f * scale - size;
+
+        ImGui.SetCursorScreenPos(new Vector2(closeX, y));
+        if (Adt.AdtIconButton.Draw(FontAwesomeIcon.Times, "##close", size, tooltip: "Close"))
+            IsOpen = false;
+
+        var config = plugin.Configuration;
+        ImGui.SetCursorScreenPos(new Vector2(closeX - 4f * scale - size, y));
+        if (!Adt.AdtIconButton.Draw(config.WindowLocked ? FontAwesomeIcon.Lock : FontAwesomeIcon.LockOpen, "##lock", size,
+                tooltip: config.WindowLocked ? "Unlock moving and resizing" : "Lock moving and resizing",
+                active: config.WindowLocked))
+            return;
+
+        config.WindowLocked = !config.WindowLocked;
+        if (config.WindowLocked)
+        {
+            var current = ImGui.GetWindowSize() / scale;
+            manualSize = current;
+            config.WindowLockedWidth = current.X;
+            config.WindowLockedHeight = current.Y;
+        }
+
+        Plugin.PluginInterface.SavePluginConfig(config);
     }
 
     private void DrawBodyContent()
