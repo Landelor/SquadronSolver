@@ -36,6 +36,10 @@ internal static class SelfTests
         Check(affinityPlan.Projected == new Stats(395, 235, 291), "affinity doubles once and floors each recipient");
         var eight = team.Concat(team.Select(r => r with { Id = r.Id + "b" })).ToArray();
         Check(Solver.Solve(input with { Recruits = eight, MaxTrainings = 0 }).TeamsChecked == 70, "eight recruits produce 70 teams");
+        var options = Solver.ClassNames.Concat(Solver.RaceNames).ToArray();
+        Check(Solver.ClassNames.Count == 9 && Solver.RaceNames.Count == 6 && options.All(option =>
+            Solver.Solve(input with { Mission = input.Mission with { Affinity = new[] { option } } }).TeamsChecked == 1),
+            "every affinity dropdown option is accepted");
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
         try { Solver.Solve(input, cancelled.Token); }

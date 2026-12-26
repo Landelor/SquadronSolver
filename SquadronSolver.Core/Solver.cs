@@ -32,6 +32,10 @@ public static class Solver
     private static readonly HashSet<string> Races = new() { "au ra", "elezen", "hyur", "lalafell", "miqo'te", "roegadyn" };
     private static readonly HashSet<string> Triggers = new() { "same_class", "same_race", "no_same_class", "no_same_race", "3+_class", "3+_race", "diff_class", "diff_race", "all_diff_class", "all_diff_race", "m_level", "above_50", "in_squadron" };
     private static readonly Drill[] Drills = Enum.GetValues<Drill>();
+    /// <summary>Class names accepted in a roster or mission affinity.</summary>
+    public static IReadOnlyList<string> ClassNames { get; } = Data.Stats.Keys.Order().ToArray();
+    /// <summary>Race names accepted in a roster or mission affinity.</summary>
+    public static IReadOnlyList<string> RaceNames { get; } = Races.Order().ToArray();
 
     private static Tables LoadTables()
     {

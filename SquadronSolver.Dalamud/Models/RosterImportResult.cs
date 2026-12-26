@@ -85,7 +85,7 @@ public static class RosterImporter
         return new RosterImportResult(context, recruits, warnings);
     }
 
-    private static string DescribeContext(BarracksContext context) => context switch
+    public static string DescribeContext(BarracksContext context) => context switch
     {
         BarracksContext.NoCharacterLoggedIn => "No character is logged in.",
         BarracksContext.NotInBarracks => "Not currently in a Grand Company barracks.",

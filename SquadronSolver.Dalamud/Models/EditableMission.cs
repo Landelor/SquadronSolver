@@ -1,4 +1,4 @@
-using System.Linq;
+using System.Collections.Generic;
 
 namespace SquadronSolver.Dalamud.Models;
 
@@ -14,29 +14,27 @@ public sealed class EditableMission
     public int MentalRequirement;
     public int TacticalRequirement;
 
-    /// <summary>Comma-separated class/race names, edited as free text.</summary>
-    public string AffinityText = "";
+    /// <summary>Lower-case class/race names, picked from a dropdown.</summary>
+    public readonly List<string> Affinity = new();
 
     public SquadronSolver.Mission ToMission()
     {
-        var affinity = AffinityText
-            .Split(',')
-            .Select(s => s.Trim())
-            .Where(s => s.Length > 0)
-            .ToArray();
-
         return new SquadronSolver.Mission(
             Level,
             new SquadronSolver.Stats(PhysicalRequirement, MentalRequirement, TacticalRequirement),
-            affinity.Length > 0 ? affinity : null);
+            Affinity.Count > 0 ? Affinity.ToArray() : null);
     }
 
-    public static EditableMission FromMission(SquadronSolver.Mission mission) => new()
+    public static EditableMission FromMission(SquadronSolver.Mission mission)
     {
-        Level = mission.Level,
-        PhysicalRequirement = mission.Requirements.Physical,
-        MentalRequirement = mission.Requirements.Mental,
-        TacticalRequirement = mission.Requirements.Tactical,
-        AffinityText = mission.Affinity is { Length: > 0 } affinity ? string.Join(", ", affinity) : "",
-    };
+        var editable = new EditableMission
+        {
+            Level = mission.Level,
+            PhysicalRequirement = mission.Requirements.Physical,
+            MentalRequirement = mission.Requirements.Mental,
+            TacticalRequirement = mission.Requirements.Tactical,
+        };
+        editable.Affinity.AddRange(mission.Affinity ?? []);
+        return editable;
+    }
 }

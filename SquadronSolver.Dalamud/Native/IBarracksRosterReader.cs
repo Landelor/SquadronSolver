@@ -24,4 +24,11 @@ public interface IBarracksRosterReader
     /// always empty. Must be called on the framework thread.
     /// </summary>
     (BarracksContext Context, IReadOnlyList<Models.ImportedRecruit> Members) ReadRoster();
+
+    /// <summary>
+    /// Reads the current training bonuses and cap. The state is null unless the
+    /// context is <see cref="BarracksContext.Available"/>. Must be called on the
+    /// framework thread.
+    /// </summary>
+    (BarracksContext Context, Models.TrainingState? Training) ReadTraining();
 }

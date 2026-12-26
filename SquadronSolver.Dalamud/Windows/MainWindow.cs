@@ -3,6 +3,7 @@ using Dalamud.Interface.Windowing;
 using Dalamud.Interface.Utility;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Numerics;
@@ -39,6 +40,8 @@ public sealed class MainWindow : Window
     private string? validationError;
     private List<string> rosterWarnings = new();
     private string? missionReadStatus;
+    private string? bonusStatus;
+    private bool rosterTab;
     private readonly SolveCoordinator solveCoordinator = new();
     private SquadronSolver.SolveOutput? latestOutput;
     private bool hasSolved;
@@ -116,13 +119,20 @@ public sealed class MainWindow : Window
     {
         PollSolve();
 
-        DrawPresetButtons();
+        DrawTabs();
         Adt.AdtPaint.Divider();
-        DrawRosterEditor();
-        Adt.AdtPaint.Divider();
-        DrawMissionAndTrainingEditor();
-        Adt.AdtPaint.Divider();
-        DrawSolveControls();
+        if (rosterTab)
+        {
+            DrawRosterEditor();
+        }
+        else
+        {
+            DrawPresetButtons();
+            Adt.AdtPaint.Divider();
+            DrawMissionAndTrainingEditor();
+            Adt.AdtPaint.Divider();
+            DrawSolveControls();
+        }
 
         if (validationError is { } error)
         {
@@ -131,6 +141,19 @@ public sealed class MainWindow : Window
                 ImGui.TextWrapped($"Error: {error}");
         }
     }
+
+    private void DrawTabs()
+    {
+        if (DrawTab("##tab_mission", "Mission", !rosterTab))
+            rosterTab = false;
+        ImGui.SameLine();
+        if (DrawTab("##tab_roster", "Roster", rosterTab))
+            rosterTab = true;
+    }
+
+    private static bool DrawTab(string id, string label, bool active) =>
+        Adt.AdtPillButton.Draw(id, label, Adt.AdtStyling.AccentTeal,
+            active ? Adt.AdtPillButton.Emphasis.Filled : Adt.AdtPillButton.Emphasis.Ghost);
 
     private void PollSolve()
     {
@@ -329,6 +352,7 @@ public sealed class MainWindow : Window
                 recruits.AddRange(result.Recruits);
                 plugin.ImportStatusTracker.MarkImported();
                 validationError = null;
+                ImportTrainingBonuses();
             }
         }
         catch (Exception e)
@@ -336,6 +360,67 @@ public sealed class MainWindow : Window
             validationError = $"Import failed: {e.Message}";
         }
     }
+
+    private void ImportTrainingBonuses()
+    {
+        try
+        {
+            var (context, training) = plugin.RosterReader.ReadTraining();
+            if (training is null)
+            {
+                bonusStatus = RosterImporter.DescribeContext(context);
+                return;
+            }
+
+            bonusPhysical = training.Physical;
+            bonusMental = training.Mental;
+            bonusTactical = training.Tactical;
+            if (training.Cap is { } cap)
+                trainingCap = cap;
+            bonusStatus = training.Cap is null
+                ? "Bonuses imported. Couldn't determine the training cap; check it manually."
+                : "Bonuses and training cap imported from the barracks.";
+        }
+        catch (Exception e)
+        {
+            bonusStatus = $"Import failed: {e.Message}";
+        }
+    }
+
+    private void DrawAffinityPicker()
+    {
+        var preview = mission.Affinity.Count > 0 ? string.Join(", ", mission.Affinity.Select(DisplayName)) : "None";
+        ImGui.SetNextItemWidth(260f * ImGuiHelpers.GlobalScale);
+        using var combo = global::Dalamud.Interface.Utility.Raii.ImRaii.Combo("Affinity", preview, ImGuiComboFlags.HeightLarge);
+        if (!combo)
+            return;
+
+        if (ImGui.Selectable("None", mission.Affinity.Count == 0))
+            mission.Affinity.Clear();
+
+        DrawAffinityOptions("Classes", SquadronSolver.Solver.ClassNames);
+        DrawAffinityOptions("Races", SquadronSolver.Solver.RaceNames);
+    }
+
+    private void DrawAffinityOptions(string heading, IReadOnlyList<string> options)
+    {
+        ImGui.Separator();
+        ImGui.TextDisabled(heading);
+        foreach (var option in options)
+        {
+            var selected = mission.Affinity.Contains(option);
+            // Stays open so a class and a race can both be ticked in one go.
+            if (!ImGui.Selectable(DisplayName(option), selected, ImGuiSelectableFlags.DontClosePopups))
+                continue;
+
+            if (selected)
+                mission.Affinity.Remove(option);
+            else
+                mission.Affinity.Add(option);
+        }
+    }
+
+    private static string DisplayName(string name) => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(name);
 
     private void ReadSelectedMission()
     {
@@ -380,11 +465,19 @@ public sealed class MainWindow : Window
         ImGui.SetNextItemWidth(80f * ImGuiHelpers.GlobalScale);
         ImGui.InputInt("Tactical requirement", ref mission.TacticalRequirement);
 
-        ImGui.SetNextItemWidth(260f * ImGuiHelpers.GlobalScale);
-        ImGui.InputText("Affinity (comma-separated)", ref mission.AffinityText, 128);
+        DrawAffinityPicker();
 
         Adt.AdtPaint.Divider();
         Adt.AdtStyling.SectionLabel("CURRENT TRAINING BONUSES");
+
+        if (Adt.AdtPillButton.Draw("##import_bonuses", "Import from game", Adt.AdtStyling.AccentTeal))
+            ImportTrainingBonuses();
+        if (bonusStatus is { } trainingStatus)
+        {
+            ImGui.SameLine();
+            using (global::Dalamud.Interface.Utility.Raii.ImRaii.PushColor(ImGuiCol.Text, Adt.AdtStyling.TextDim))
+                ImGui.TextWrapped(trainingStatus);
+        }
 
         ImGui.SetNextItemWidth(80f * ImGuiHelpers.GlobalScale);
         ImGui.InputInt("Physical bonus", ref bonusPhysical);
@@ -463,7 +556,8 @@ public sealed class MainWindow : Window
             mission.PhysicalRequirement = loadedMission.PhysicalRequirement;
             mission.MentalRequirement = loadedMission.MentalRequirement;
             mission.TacticalRequirement = loadedMission.TacticalRequirement;
-            mission.AffinityText = loadedMission.AffinityText;
+            mission.Affinity.Clear();
+            mission.Affinity.AddRange(loadedMission.Affinity);
 
             bonusPhysical = input.TrainingBonuses.Physical;
             bonusMental = input.TrainingBonuses.Mental;
@@ -472,6 +566,7 @@ public sealed class MainWindow : Window
             maxTrainings = input.MaxTrainings;
             policy = input.Policy;
             includePartial = input.IncludePartial;
+            bonusStatus = null;
             validationError = null;
         }
         catch (Exception e)

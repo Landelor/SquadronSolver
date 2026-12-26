@@ -104,4 +104,30 @@ public sealed unsafe class GcArmyRosterReader : IBarracksRosterReader
 
         return (context, members);
     }
+
+    public (BarracksContext Context, TrainingState? Training) ReadTraining()
+    {
+        AssertFrameworkThread();
+
+        var context = CheckContext();
+        if (context != BarracksContext.Available)
+            return (context, null);
+
+        var data = GcArmyManager.Instance()->Data;
+
+        // Zero members means the game hasn't filled the struct yet, so the
+        // zero bonuses in it would be meaningless.
+        if (data->MemberCount == 0)
+            return (BarracksContext.DataUnavailable, null);
+
+        // GcArmyProgress (one row per squadron rank) Unknown1 is the combined
+        // training cap: 120, 200, 280 or 400.
+        var cap = dataManager.GetExcelSheet<GcArmyProgress>()?.GetRowOrDefault(data->Progress)?.Unknown1;
+
+        return (context, new TrainingState(
+            data->BonusPhysical,
+            data->BonusMental,
+            data->BonusTactical,
+            cap is > 0 ? cap.Value : null));
+    }
 }
