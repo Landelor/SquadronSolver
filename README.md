@@ -17,7 +17,7 @@ It is advisory and read-only: it never trains, deploys or clicks anything for yo
 
 ## Use
 
-Type `/squad` to open or close the window.
+The window opens and closes with the game's **Squadron Missions** window. You can also type `/squad` to open or close it anywhere.
 
 1. **Roster tab:** in your Grand Company barracks, open the Squadron menu once, then press **Import roster**. This also imports squadron attributes and, where it can be determined, the training cap. Everything can be edited by hand.
 2. **Mission tab:** enter the mission's level, physical/mental/tactical requirements and affinity. **Read selected mission** fills in the level only.
@@ -58,7 +58,7 @@ dotnet build SquadronSolver.Dalamud -c Release
 ## Releasing
 
 1. Bump `<Version>` in `SquadronSolver.Dalamud/SquadronSolver.Dalamud.csproj` and commit.
-2. Tag the commit with the same four-part version (for example `git tag -a 1.3.1.0`) and push the branch and tag.
+2. Tag the commit with the same four-part version (for example `git tag -a 1.4.1.0`) and push the branch and tag.
 
 The [release workflow](.github/workflows/release.yml) builds the plugin, publishes the release and updates [Landelor/plugin-repo](https://github.com/Landelor/plugin-repo).
 

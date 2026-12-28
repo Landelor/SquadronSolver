@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Dalamud.Game.Addon.Lifecycle;
+using Dalamud.Game.Addon.Lifecycle.AddonArgTypes;
 using Dalamud.Game.Command;
 using Dalamud.IoC;
 using Dalamud.Plugin;
@@ -20,8 +22,12 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IClientState ClientState { get; private set; } = null!;
     [PluginService] internal static IDataManager DataManager { get; private set; } = null!;
     [PluginService] internal static IFramework Framework { get; private set; } = null!;
+    [PluginService] internal static IAddonLifecycle AddonLifecycle { get; private set; } = null!;
 
     private const string CommandName = "/squad";
+
+    /// <summary>The game's "Squadron Missions" window.</summary>
+    private const string MissionsAddonName = "GcArmyExpedition";
 
     public Configuration Configuration { get; init; }
 
@@ -53,10 +59,15 @@ public sealed class Plugin : IDalamudPlugin
 
         PluginInterface.UiBuilder.Draw += WindowSystem.Draw;
         PluginInterface.UiBuilder.OpenMainUi += ToggleMainUi;
+
+        AddonLifecycle.RegisterListener(AddonEvent.PostSetup, MissionsAddonName, OnMissionsOpened);
+        AddonLifecycle.RegisterListener(AddonEvent.PreFinalize, MissionsAddonName, OnMissionsClosed);
     }
 
     public void Dispose()
     {
+        AddonLifecycle.UnregisterListener(OnMissionsOpened, OnMissionsClosed);
+
         PluginInterface.UiBuilder.Draw -= WindowSystem.Draw;
         PluginInterface.UiBuilder.OpenMainUi -= ToggleMainUi;
 
@@ -68,6 +79,10 @@ public sealed class Plugin : IDalamudPlugin
 
         Adt.AdtFonts.Dispose();
     }
+
+    private void OnMissionsOpened(AddonEvent type, AddonArgs args) => MainWindow.IsOpen = true;
+
+    private void OnMissionsClosed(AddonEvent type, AddonArgs args) => MainWindow.IsOpen = false;
 
     private void OnCommand(string command, string args) => MainWindow.Toggle();
 
